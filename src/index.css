@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+:root {
+  --oe-bg: #eef7fc;
+  --oe-surface: #ffffff;
+  --oe-surface-alt: #f4faff;
+  --oe-border: #bfdcf0;
+  --oe-text: #0e2238;
+  --oe-muted: #456482;
+  --oe-accent: #0077be;
+  --oe-accent-soft: #e0f2fe;
+  --oe-accent-hover: #005e99;
+  --oe-accent-fg: #ffffff;
+  --oe-font: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --oe-display-font: "Plus Jakarta Sans", "Be Vietnam Pro", sans-serif;
+  --oe-radius: 10px;
+  --oe-shadow: 0 2px 8px rgba(0, 119, 190, 0.1);
+  --oe-bg-image: none;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--oe-font);
+    color: var(--oe-text);
+    background-color: var(--oe-bg);
+    background-image: var(--oe-bg-image);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--oe-display-font);
+    text-wrap: balance;
+  }
+}
+
+.oe-surface {
+  background-color: var(--oe-surface);
+  border: 1px solid var(--oe-border);
+  border-radius: var(--oe-radius);
+  box-shadow: var(--oe-shadow);
+  color: var(--oe-text);
+}
+
+.oe-surface-alt {
+  background-color: var(--oe-surface-alt);
+  border: 1px solid var(--oe-border);
+  border-radius: var(--oe-radius);
+  color: var(--oe-text);
+}
+
+.oe-accent-btn {
+  background-color: var(--oe-accent);
+  color: var(--oe-accent-fg);
+  border-radius: calc(var(--oe-radius) - 2px);
+}
+
+.oe-accent-btn:hover {
+  background-color: var(--oe-accent-hover);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== Theme-Specific Animated Signature Effects ==================== */
+
+/* Y2K: Chrome sheen sweep */
+@keyframes oe-y2k-sweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+html[data-oe-theme="y2k"] .oe-surface {
+  border-width: 1.5px;
+  background-image: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.75) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: oe-y2k-sweep 9s linear infinite;
+}
+
+/* McBling: Gold frame & sparkling shimmer */
+@keyframes oe-mcbling-sparkle {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(217,164,65,0.55), 0 4px 14px rgba(219,39,119,0.16); }
+  50% { box-shadow: 0 0 0 2px rgba(250,204,21,0.85), 0 6px 20px rgba(219,39,119,0.28); }
+}
+html[data-oe-theme="mcbling"] .oe-surface {
+  border-width: 1.5px;
+  animation: oe-mcbling-sparkle 3.6s ease-in-out infinite;
+}
+
+/* Frutiger Aero & Extra: Glossy translucent glass cards + subtle floating sheen */
+html[data-oe-theme="frutiger-aero"] .oe-surface,
+html[data-oe-theme="frutiger-aero-extra"] .oe-surface {
+  backdrop-filter: blur(10px);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.08) 46%, rgba(255,255,255,0.0) 50%);
+}
+
+/* Tumblr Hipster: Newspaper dot texture */
+html[data-oe-theme="tumblr-hipster"] body {
+  background-size: 16px 16px, 100% 100%;
+}
+
+/* Kiểu chữ phóng đại: Oversized crisp editorial display */
+html[data-oe-theme="oversized-typo"] h1,
+html[data-oe-theme="oversized-typo"] h2 {
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  font-size: 1.35rem;
+}
+
+/* Cyberpunk & Neon: subtle neon border glow */
+html[data-oe-theme="cyberpunk-neon"] .oe-accent-btn {
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+}
+
+/* ==================== Animations & Easter Eggs ==================== */
+
+/* Spinning Token.png coin animation */
+@keyframes oe-token-spin {
+  0% { transform: rotateY(0deg) scale(1); }
+  50% { transform: rotateY(180deg) scale(1.16); }
+  100% { transform: rotateY(360deg) scale(1); }
+}
+
+.animate-token-spin {
+  animation: oe-token-spin 0.75s ease-in-out infinite;
+}
+
+/* Caring Penguin 8-bit subtle hop */
+@keyframes oe-penguin-hop {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-penguin-hop {
+  animation: oe-penguin-hop 1.4s ease-in-out infinite;
+}
+
+/* Easter Egg: Shift + BACKWARDS */
+.oe-easter-backwards {
+  transform: scaleX(-1);
+}
+
+/* Easter Egg: Shift + FALL (menu glitch effect) */
+@keyframes oe-menu-glitch {
+  0%, 100% { transform: translate(0, 0) skewX(0deg); filter: hue-rotate(0deg); }
+  20% { transform: translate(-2px, 1px) skewX(-1.5deg); filter: hue-rotate(35deg); }
+  40% { transform: translate(2px, -1px) skewX(1.5deg); filter: hue-rotate(-30deg); }
+  60% { transform: translate(-1px, 2px) skewX(-0.8deg); }
+  80% { transform: translate(1px, -2px) skewX(0.8deg); }
+}
+
+.oe-easter-fall-glitch header,
+.oe-easter-fall-glitch nav,
+.oe-easter-fall-glitch .oe-menu-card {
+  animation: oe-menu-glitch 0.42s steps(2, end) infinite;
+}
+
+/* Easter Egg: Shift + DUCK roaming */
+@keyframes oe-duck-waddle {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+.animate-duck-waddle {
+  animation: oe-duck-waddle 0.45s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--oe-muted) 40%, transparent);
+  border-radius: 4px;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.4in;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: var(--oe-bg) !important;
+    color: var(--oe-text) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-export-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+}

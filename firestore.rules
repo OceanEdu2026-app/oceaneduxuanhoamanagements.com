@@ -1,0 +1,363 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Primitive Helpers (Zero-Trust, Strictly Ordered)
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(val) {
+      return val is string &&
+        val.size() >= 3 &&
+        val.size() <= 160 &&
+        val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function emailToMemberId(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email.lower() == 'projectmkel664@gmail.com';
+    }
+
+    function memberDocPath(email) {
+      return /databases/$(database)/documents/cloudMembers/$(emailToMemberId(email));
+    }
+
+    function hasActiveCloudMember() {
+      return isVerifiedUser() &&
+        exists(memberDocPath(request.auth.token.email)) &&
+        get(memberDocPath(request.auth.token.email)).data.active == true;
+    }
+
+    function isCloudAdmin() {
+      return isBootstrappedAdmin() ||
+        (hasActiveCloudMember() &&
+          get(memberDocPath(request.auth.token.email)).data.role == 'admin');
+    }
+
+    function isCloudMember() {
+      return isBootstrappedAdmin() || hasActiveCloudMember();
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Verbatim sync with firebase-blueprint.json)
+    // =========================================================================
+
+    function isValidCloudMember(data, memberId) {
+      return data.keys().hasAll([
+          'email', 'displayName', 'role', 'active',
+          'workspaceId', 'addedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'email', 'displayName', 'role', 'active',
+          'workspaceId', 'addedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidEmail(data.email) &&
+        memberId == emailToMemberId(data.email) &&
+        isBoundedString(data.displayName, 1, 100) &&
+        data.role in ['admin', 'member'] &&
+        data.active is bool &&
+        data.workspaceId == 'ocean_default' &&
+        isValidId(data.addedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOceanClassDoc(data, classId) {
+      return data.keys().hasAll([
+          'workspaceId', 'classId', 'code', 'program',
+          'payload', 'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'classId', 'code', 'program',
+          'payload', 'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.workspaceId == 'ocean_default' &&
+        isValidId(data.classId) &&
+        data.classId == classId &&
+        isBoundedString(data.code, 1, 80) &&
+        data.program in ['KINDY', 'KIDS', 'TEENS', 'IELTS', 'Custom'] &&
+        data.payload is map &&
+        data.updatedAtMs is number &&
+        data.updatedAtMs >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOceanClassRemarksDoc(data, classId) {
+      return data.keys().hasAll([
+          'workspaceId', 'classId', 'attendance', 'remarks',
+          'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'classId', 'attendance', 'remarks',
+          'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.workspaceId == 'ocean_default' &&
+        isValidId(data.classId) &&
+        data.classId == classId &&
+        data.attendance is map &&
+        data.remarks is map &&
+        data.updatedAtMs is number &&
+        data.updatedAtMs >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidModuleKey(moduleKey) {
+      return moduleKey in ['core', 'announcements', 'exams', 'books', 'care', 'lifecycle'];
+    }
+
+    function isValidOceanModuleDoc(data, moduleKey) {
+      return data.keys().hasAll([
+          'workspaceId', 'moduleKey', 'payload',
+          'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'moduleKey', 'payload',
+          'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.workspaceId == 'ocean_default' &&
+        isValidModuleKey(moduleKey) &&
+        data.moduleKey == moduleKey &&
+        data.payload is map &&
+        data.updatedAtMs is number &&
+        data.updatedAtMs >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOceanAdminConfigDoc(data, configKey) {
+      return data.keys().hasAll([
+          'workspaceId', 'configKey', 'payload',
+          'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId', 'configKey', 'payload',
+          'updatedAtMs', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.workspaceId == 'ocean_default' &&
+        configKey == 'accounts' &&
+        data.configKey == configKey &&
+        data.payload is map &&
+        data.updatedAtMs is number &&
+        data.updatedAtMs >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // 1. Authorized Cloud Members (PII Isolated: self or Cloud Admin)
+    match /cloudMembers/{memberId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        (isCloudAdmin() || memberId == emailToMemberId(request.auth.token.email));
+
+      allow list: if isCloudAdmin() &&
+        existing().workspaceId == 'ocean_default';
+
+      allow create: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isValidCloudMember(incoming(), memberId) &&
+        incoming().addedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isCloudAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isValidCloudMember(incoming(), memberId) &&
+        incoming().email == existing().email &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().addedByUid == existing().addedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'active', 'updatedAt'
+        ]) &&
+        isCloudAdmin();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isCloudAdmin();
+    }
+
+    // 2. Ocean EDU Classes (1 document per class for fast auto-save & <1MB sizing)
+    match /oceanClasses/{classId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isCloudMember();
+
+      allow list: if isCloudMember() &&
+        existing().workspaceId == 'ocean_default';
+
+      allow create: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidOceanClassDoc(incoming(), classId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isCloudMember();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidOceanClassDoc(incoming(), classId) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().classId == existing().classId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'program', 'payload', 'updatedAtMs', 'updatedByUid', 'updatedAt'
+        ]) &&
+        isCloudMember();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isCloudMember();
+    }
+
+    // 3. Per-Class Remarks & Attendance
+    match /oceanClassRemarks/{classId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isCloudMember();
+
+      allow list: if isCloudMember() &&
+        existing().workspaceId == 'ocean_default';
+
+      allow create: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidOceanClassRemarksDoc(incoming(), classId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isCloudMember();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidOceanClassRemarksDoc(incoming(), classId) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().classId == existing().classId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'attendance', 'remarks', 'updatedAtMs', 'updatedByUid', 'updatedAt'
+        ]) &&
+        isCloudMember();
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isCloudMember();
+    }
+
+    // 4. Operational Module Segments (core, announcements, exams, books, care, lifecycle)
+    match /oceanModules/{moduleKey} {
+      allow get: if isVerifiedUser() &&
+        isValidId(moduleKey) &&
+        isValidModuleKey(moduleKey) &&
+        isCloudMember();
+
+      allow list: if isCloudMember() &&
+        existing().workspaceId == 'ocean_default';
+
+      allow create: if isVerifiedUser() &&
+        isValidId(moduleKey) &&
+        isValidOceanModuleDoc(incoming(), moduleKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isCloudMember();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(moduleKey) &&
+        isValidOceanModuleDoc(incoming(), moduleKey) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().moduleKey == existing().moduleKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'payload', 'updatedAtMs', 'updatedByUid', 'updatedAt'
+        ]) &&
+        isCloudMember();
+
+      allow delete: if false;
+    }
+
+    // 5. Isolated Admin Configuration (Staff Accounts & 12-Module Permission Matrix)
+    match /oceanAdminConfig/{configKey} {
+      allow get: if isVerifiedUser() &&
+        isValidId(configKey) &&
+        configKey == 'accounts' &&
+        isCloudMember();
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(configKey) &&
+        isValidOceanAdminConfigDoc(incoming(), configKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isCloudAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(configKey) &&
+        isValidOceanAdminConfigDoc(incoming(), configKey) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().configKey == existing().configKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'payload', 'updatedAtMs', 'updatedByUid', 'updatedAt'
+        ]) &&
+        isCloudAdmin();
+
+      allow delete: if false;
+    }
+  }
+}

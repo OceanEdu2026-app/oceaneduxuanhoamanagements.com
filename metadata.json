@@ -1,0 +1,6 @@
+{
+  "name": "ClassLedger",
+  "description": "Multi-staff PC workspace for managing student percentage and letter grades, daily attendance, guardian contacts, printable report cards, CSV import/export, and automated academic alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

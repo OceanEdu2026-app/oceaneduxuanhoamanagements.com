@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "CloudMember": {
+      "title": "Cloud Member",
+      "description": "Verified Google account allowlisted to access and sync the Ocean EDU cloud workspace.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified Google email address of the authorized staff member."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the authorized staff member."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "member"],
+          "description": "Cloud access tier: admin can manage members and admin config; member can sync operational data."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this Google account currently has active cloud sync access."
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^ocean_default$",
+          "description": "Workspace scope identifier for secure list queries."
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin who added this cloud member."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "active",
+        "workspaceId",
+        "addedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OceanClassDoc": {
+      "title": "Ocean Class Document",
+      "description": "Single Ocean EDU class record including schedule, assigned teachers/CM/TA, and student roster.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^ocean_default$",
+          "description": "Workspace scope identifier."
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sanitized class document ID matching path variable."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable Ocean EDU class code (e.g. XH_KIDS10_K1B)."
+        },
+        "program": {
+          "type": "string",
+          "enum": ["KINDY", "KIDS", "TEENS", "IELTS", "Custom"],
+          "description": "Program group of the class."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore Map containing the structured OceanClass object."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client logical update timestamp in milliseconds."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the staff member who last updated this class."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "classId",
+        "code",
+        "program",
+        "payload",
+        "updatedAtMs",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OceanClassRemarksDoc": {
+      "title": "Ocean Class Remarks & Attendance Document",
+      "description": "Per-class attendance grid and student session remarks stored as native Firestore Maps.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^ocean_default$",
+          "description": "Workspace scope identifier."
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sanitized class document ID matching path variable."
+        },
+        "attendance": {
+          "type": "object",
+          "description": "Native Firestore Map of attendance entries for this class."
+        },
+        "remarks": {
+          "type": "object",
+          "description": "Native Firestore Map of student session remarks for this class."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client logical update timestamp in milliseconds."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the staff member who last updated remarks or attendance."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "classId",
+        "attendance",
+        "remarks",
+        "updatedAtMs",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OceanModuleDoc": {
+      "title": "Ocean Operational Module Document",
+      "description": "Domain-segmented operational state (core settings/staff, announcements, exams, textbook orders, care logs, stopped/archived students).",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^ocean_default$",
+          "description": "Workspace scope identifier."
+        },
+        "moduleKey": {
+          "type": "string",
+          "enum": ["core", "announcements", "exams", "books", "care", "lifecycle"],
+          "description": "Segment key matching document ID."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore Map storing this domain segment's operational data."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client logical update timestamp in milliseconds."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the last editor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "moduleKey",
+        "payload",
+        "updatedAtMs",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OceanAdminConfigDoc": {
+      "title": "Ocean Admin Config Document",
+      "description": "Isolated sensitive admin configuration holding staff account roster and 12-module role permission matrix.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^ocean_default$",
+          "description": "Workspace scope identifier."
+        },
+        "configKey": {
+          "type": "string",
+          "enum": ["accounts"],
+          "description": "Config document key matching path variable."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore Map holding accounts and permissions."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client logical update timestamp in milliseconds."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the cloud admin who updated the config."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "configKey",
+        "payload",
+        "updatedAtMs",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/cloudMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/CloudMember" },
+      "description": "Allowlist of verified Google staff accounts authorized to sync the Ocean EDU cloud workspace."
+    },
+    "/oceanClasses/{classId}": {
+      "schema": { "$ref": "#/entities/OceanClassDoc" },
+      "description": "Individual Ocean EDU classes with schedules, staff assignments, and student rosters."
+    },
+    "/oceanClassRemarks/{classId}": {
+      "schema": { "$ref": "#/entities/OceanClassRemarksDoc" },
+      "description": "Per-class attendance logs and student session remarks."
+    },
+    "/oceanModules/{moduleKey}": {
+      "schema": { "$ref": "#/entities/OceanModuleDoc" },
+      "description": "Operational domain segments: core, announcements, exams, books, care, lifecycle."
+    },
+    "/oceanAdminConfig/{configKey}": {
+      "schema": { "$ref": "#/entities/OceanAdminConfigDoc" },
+      "description": "Isolated admin-writable configuration storing staff accounts and permission matrices."
+    }
+  }
+}
